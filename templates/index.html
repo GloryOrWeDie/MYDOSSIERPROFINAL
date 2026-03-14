@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonDossierPro — Générateur de dossier de location</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">🏠</span>
+      <div>
+        <h1>MonDossierPro</h1>
+        <p>Générateur de dossier de location PDF</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form action="/generer" method="POST" id="dossierForm">
+
+    <!-- ── CANDIDAT ──────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-badge">1</span>
+        <h2>Identité du candidat</h2>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="field">
+            <label>Civilité *</label>
+            <select name="civilite" required>
+              <option value="">— Choisir —</option>
+              <option value="M.">M.</option>
+              <option value="Mme">Mme</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Prénom *</label>
+            <input type="text" name="prenom" placeholder="Jean" required />
+          </div>
+          <div class="field">
+            <label>Nom *</label>
+            <input type="text" name="nom" placeholder="DUPONT" required />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Date de naissance</label>
+            <input type="date" name="date_naissance" />
+          </div>
+          <div class="field">
+            <label>Lieu de naissance</label>
+            <input type="text" name="lieu_naissance" placeholder="Paris" />
+          </div>
+          <div class="field">
+            <label>Nationalité</label>
+            <input type="text" name="nationalite" placeholder="Française" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Téléphone</label>
+            <input type="tel" name="telephone" placeholder="06 XX XX XX XX" />
+          </div>
+          <div class="field">
+            <label>E-mail</label>
+            <input type="email" name="email" placeholder="jean.dupont@email.fr" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── LOGEMENT ACTUEL ───────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-badge">2</span>
+        <h2>Logement actuel</h2>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Adresse actuelle</label>
+          <input type="text" name="adresse_actuelle" placeholder="12 rue de la Paix" />
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Code postal</label>
+            <input type="text" name="code_postal_actuel" placeholder="75001" maxlength="5" />
+          </div>
+          <div class="field col-2">
+            <label>Ville</label>
+            <input type="text" name="ville_actuelle" placeholder="Paris" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Situation actuelle</label>
+            <select name="situation_actuelle">
+              <option value="">— Choisir —</option>
+              <option value="Locataire">Locataire</option>
+              <option value="Propriétaire">Propriétaire</option>
+              <option value="Hébergé chez un tiers">Hébergé chez un tiers</option>
+              <option value="Hébergé par la famille">Hébergé par la famille</option>
+              <option value="Résidence étudiante">Résidence étudiante</option>
+              <option value="Foyer / CROUS">Foyer / CROUS</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Loyer actuel (€/mois)</label>
+            <input type="number" name="loyer_actuel" placeholder="800" min="0" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SITUATION PRO ─────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-badge">3</span>
+        <h2>Situation professionnelle & revenus</h2>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="field">
+            <label>Situation professionnelle</label>
+            <select name="situation_pro" id="situationPro">
+              <option value="">— Choisir —</option>
+              <option value="Salarié CDI">Salarié CDI</option>
+              <option value="Salarié CDD">Salarié CDD</option>
+              <option value="Fonctionnaire">Fonctionnaire</option>
+              <option value="Indépendant / Auto-entrepreneur">Indépendant / Auto-entrepreneur</option>
+              <option value="Chef d'entreprise">Chef d'entreprise</option>
+              <option value="Profession libérale">Profession libérale</option>
+              <option value="Étudiant">Étudiant</option>
+              <option value="Retraité">Retraité</option>
+              <option value="Sans emploi">Sans emploi</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Profession / Poste</label>
+            <input type="text" name="profession" placeholder="Développeur logiciel" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Employeur / Entreprise</label>
+            <input type="text" name="employeur" placeholder="SARL TechCorp" />
+          </div>
+          <div class="field">
+            <label>Adresse de l'employeur</label>
+            <input type="text" name="adresse_employeur" placeholder="15 avenue des Champs-Élysées, 75008 Paris" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Type de contrat</label>
+            <select name="type_contrat">
+              <option value="">— Choisir —</option>
+              <option value="CDI">CDI</option>
+              <option value="CDD">CDD</option>
+              <option value="Intérim">Intérim</option>
+              <option value="Alternance / Apprentissage">Alternance / Apprentissage</option>
+              <option value="Stage">Stage</option>
+              <option value="Fonctionnaire titulaire">Fonctionnaire titulaire</option>
+              <option value="Indépendant">Indépendant</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Date de début de contrat</label>
+            <input type="date" name="date_debut_contrat" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Salaire net mensuel (€)</label>
+            <input type="number" name="salaire_net" placeholder="2500" min="0" id="salaireNet" oninput="calcRevenu()" />
+          </div>
+          <div class="field">
+            <label>Autres revenus (€)</label>
+            <input type="number" name="autres_revenus" placeholder="0" min="0" id="autresRevenus" oninput="calcRevenu()" />
+          </div>
+          <div class="field">
+            <label>Revenu total net mensuel (€)</label>
+            <input type="number" name="revenu_total" id="revenuTotal" placeholder="2500" min="0" style="background:#f0f9ff; font-weight:700;" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── LOGEMENT DEMANDÉ ──────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-badge">4</span>
+        <h2>Logement demandé</h2>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Adresse du bien</label>
+          <input type="text" name="adresse_logement" placeholder="8 boulevard Voltaire, 75011 Paris" />
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Type de logement</label>
+            <select name="type_logement">
+              <option value="">— Choisir —</option>
+              <option value="Studio">Studio</option>
+              <option value="T1">T1</option>
+              <option value="T2">T2</option>
+              <option value="T3">T3</option>
+              <option value="T4">T4</option>
+              <option value="T5 ou plus">T5 ou plus</option>
+              <option value="Maison">Maison</option>
+              <option value="Colocation">Colocation</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Surface (m²)</label>
+            <input type="number" name="surface" placeholder="35" min="1" />
+          </div>
+          <div class="field">
+            <label>Loyer mensuel CC (€)</label>
+            <input type="number" name="loyer_demande" placeholder="900" min="0" />
+          </div>
+        </div>
+        <div class="field" style="max-width:250px">
+          <label>Date d'entrée souhaitée</label>
+          <input type="date" name="date_entree" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GARANT ────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-badge">5</span>
+        <h2>Garant <span class="optional-tag">optionnel</span></h2>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Avez-vous un garant ?</label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="has_garant" value="non" checked onchange="toggleGarant(this)" />
+              <span>Non</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="has_garant" value="oui" onchange="toggleGarant(this)" />
+              <span>Oui</span>
+            </label>
+          </div>
+        </div>
+        <div id="garantSection" style="display:none;">
+          <div class="grid-3">
+            <div class="field">
+              <label>Civilité</label>
+              <select name="garant_civilite">
+                <option value="">— Choisir —</option>
+                <option value="M.">M.</option>
+                <option value="Mme">Mme</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Prénom</label>
+              <input type="text" name="garant_prenom" placeholder="Marie" />
+            </div>
+            <div class="field">
+              <label>Nom</label>
+              <input type="text" name="garant_nom" placeholder="DUPONT" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Lien avec le candidat</label>
+              <select name="garant_lien">
+                <option value="">— Choisir —</option>
+                <option value="Parent">Parent</option>
+                <option value="Frère / Sœur">Frère / Sœur</option>
+                <option value="Conjoint(e)">Conjoint(e)</option>
+                <option value="Ami(e)">Ami(e)</option>
+                <option value="Employeur">Employeur</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Adresse</label>
+              <input type="text" name="garant_adresse" placeholder="5 rue du Général de Gaulle, 69001 Lyon" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Téléphone</label>
+              <input type="tel" name="garant_telephone" placeholder="06 XX XX XX XX" />
+            </div>
+            <div class="field">
+              <label>E-mail</label>
+              <input type="email" name="garant_email" placeholder="marie.dupont@email.fr" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Profession</label>
+              <input type="text" name="garant_profession" placeholder="Enseignante" />
+            </div>
+            <div class="field">
+              <label>Employeur</label>
+              <input type="text" name="garant_employeur" placeholder="Éducation Nationale" />
+            </div>
+            <div class="field">
+              <label>Revenus nets mensuels (€)</label>
+              <input type="number" name="garant_salaire" placeholder="3000" min="0" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DOCUMENTS ─────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-badge">6</span>
+        <h2>Documents fournis</h2>
+      </div>
+      <div class="card-body">
+        <p class="hint">Cochez les documents que vous joignez à ce dossier.</p>
+
+        <div class="docs-grid">
+          <div class="docs-group">
+            <h3>🪪 Pièce d'identité</h3>
+            <label class="check-label"><input type="checkbox" name="docs_identite" value="Carte nationale d'identité (recto/verso)" /> CNI recto/verso</label>
+            <label class="check-label"><input type="checkbox" name="docs_identite" value="Passeport (pages 2 et 3)" /> Passeport</label>
+            <label class="check-label"><input type="checkbox" name="docs_identite" value="Titre de séjour valide" /> Titre de séjour</label>
+            <label class="check-label"><input type="checkbox" name="docs_identite" value="Permis de conduire" /> Permis de conduire</label>
+          </div>
+
+          <div class="docs-group">
+            <h3>💰 Justificatifs de revenus</h3>
+            <label class="check-label"><input type="checkbox" name="docs_revenus" value="3 derniers bulletins de salaire" /> 3 derniers bulletins de salaire</label>
+            <label class="check-label"><input type="checkbox" name="docs_revenus" value="Dernier avis d'imposition" /> Avis d'imposition</label>
+            <label class="check-label"><input type="checkbox" name="docs_revenus" value="2 derniers bilans comptables" /> 2 derniers bilans (indépendant)</label>
+            <label class="check-label"><input type="checkbox" name="docs_revenus" value="Justificatif CAF / APL" /> Justificatif CAF / APL</label>
+            <label class="check-label"><input type="checkbox" name="docs_revenus" value="Attestation Pôle Emploi" /> Attestation Pôle Emploi</label>
+          </div>
+
+          <div class="docs-group">
+            <h3>🏠 Justificatifs de domicile</h3>
+            <label class="check-label"><input type="checkbox" name="docs_domicile" value="3 dernières quittances de loyer" /> 3 dernières quittances</label>
+            <label class="check-label"><input type="checkbox" name="docs_domicile" value="Attestation d'hébergement" /> Attestation d'hébergement</label>
+            <label class="check-label"><input type="checkbox" name="docs_domicile" value="Facture EDF / eau / internet récente" /> Facture EDF / eau / internet</label>
+            <label class="check-label"><input type="checkbox" name="docs_domicile" value="Taxe foncière" /> Taxe foncière (propriétaire)</label>
+          </div>
+
+          <div class="docs-group">
+            <h3>💼 Justificatifs d'emploi</h3>
+            <label class="check-label"><input type="checkbox" name="docs_emploi" value="Contrat de travail" /> Contrat de travail</label>
+            <label class="check-label"><input type="checkbox" name="docs_emploi" value="Attestation employeur" /> Attestation employeur</label>
+            <label class="check-label"><input type="checkbox" name="docs_emploi" value="Carte étudiant + certificat de scolarité" /> Carte étudiante + certificat</label>
+            <label class="check-label"><input type="checkbox" name="docs_emploi" value="Extrait Kbis" /> Extrait Kbis (gérant)</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BOUTON ─────────────────────────────────────────────── -->
+    <div class="submit-area">
+      <button type="submit" class="btn-generate">
+        <span class="btn-icon">📄</span>
+        Générer le dossier PDF
+      </button>
+      <p class="submit-note">Le PDF sera téléchargé automatiquement.</p>
+    </div>
+
+  </form>
+</main>
+
+<footer>
+  <p>MonDossierPro &copy; {{ now_year }} — Conforme à la loi Alur</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
